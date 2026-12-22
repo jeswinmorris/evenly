@@ -5,24 +5,20 @@ import evenlyIcon from "./assets/1.png";
 type Group = { id:string; name:string; purpose:string; members:string[]; cadence:string; hadShare:boolean; settled:boolean; code:string; daysOut:string; notes?:string; linkOpen?:boolean; notif?:boolean };
 type Expense = { id:string; groupId:string; title:string; amount:number; payer:string; participants:string[]; dateLabel:string; split:string; category?:string };
 type Settlement = { id:string; from:string; to:string; amount:number; note:string; dateLabel:string; groupId?:string };
-
 const fmt = (n:number)=> new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
 const ME = "Jeswin";
-
 function LogoMark({ size, theme }: { size: string; theme?: "dark"|"light" }) {
   return (
     <img src={evenlyIcon} alt="E mark" className={`${size} shrink-0 block object-contain`} />
   );
 }
 const ALL = ["Jeswin","Shaun","Karthi","Anu","Meera","Rohan","Priya","Vikram"];
-
 async function apiCall(action:string, args:any){
   const res = await fetch("actions",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,args})});
   const j = await res.json().catch(()=>({}));
   if(!res.ok || j.error) throw new Error(j.error || "Request failed");
   return j.data;
 }
-
 const DEMO_GROUPS: Group[] = [
   {id:"cricket", name:"Cricket squad", purpose:"Friends", members:["Jeswin","Shaun","Karthi","Anu"], cadence:"Every week", hadShare:true, settled:true, code:"CRICKET-24", daysOut:"3 days out", notes:"", linkOpen:true, notif:true},
   {id:"goa", name:"Goa Trip", purpose:"Trip", members:["Jeswin","Shaun","Karthi","Meera"], cadence:"Monthly", hadShare:true, settled:false, code:"GOA-24", daysOut:"5 days out", notes:"", linkOpen:true, notif:true},
@@ -64,7 +60,6 @@ const DEMO_SETTLEMENTS: Settlement[] = [
   {id:"s-o3", from:"Anu", to:"Jeswin", amount:420, note:"Team lunch", dateLabel:"Yesterday", groupId:"office"},
   {id:"s-o4", from:"Shaun", to:"Jeswin", amount:490, note:"Team lunch", dateLabel:"Yesterday", groupId:"office"},
 ];
-
 function groupAvatarClass(id:string){
   if(id==="cricket") return "from-[#8A8171] to-[#A99E8A]";
   if(id==="goa") return "from-[#A99E8A] to-[#8A8171]";
@@ -79,7 +74,6 @@ function categoryFor(title:string, groupId?:string):string{
   if(t.includes("dinner")||t.includes("lunch")||t.includes("food")||t.includes("snack")||t.includes("coffee")||t.includes("beach")||t.includes("groceries")||t.includes("breakfast")) return "Food";
   return "Other";
 }
-
 export default function App(){
   const [view,setView]=useState<"onboarding"|"login"|"home"|"create"|"detail"|"add"|"balances"|"settle"|"profile"|"analytics"|"groupSettings">("onboarding");
   const [onboardStep,setOnboardStep]=useState(0);
@@ -90,6 +84,7 @@ export default function App(){
   const [selectedGroup,setSelectedGroup]=useState("goa");
   const [detailTab,setDetailTab]=useState<"expenses"|"balances"|"members">("expenses");
   const [inviteOpen,setInviteOpen]=useState(false);
+  const [showActions,setShowActions]=useState(false);
   const [inviteEmail,setInviteEmail]=useState("");
   const [pending,setPending]=useState<string[]>(["priya@example.com"]);
   const [linkOpen,setLinkOpen]=useState(true);
@@ -104,7 +99,6 @@ export default function App(){
   const [signup,setSignup]=useState({name:"",email:"",password:""});
   const [moreOpen,setMoreOpen]=useState(false);
   const linkRef=useRef<HTMLInputElement>(null);
-
   const [monthIdx,setMonthIdx]=useState(0);
   const [selectedBar,setSelectedBar]=useState(3);
   const [expandedUsage,setExpandedUsage]=useState<string|null>(null);
@@ -122,7 +116,6 @@ export default function App(){
     {id:"stay", label:"Stay", amount:6291, pct:22, icon:<BedDouble size={18}/>, detail:"Stays split across trips.", color:"#A67C3D", bg:"glass-soft", text:"text-[#A67C3D]", grad:"from-[#C9A86A] to-[#A67C3D]"},
     {id:"other", label:"Other", amount:3431, pct:12, icon:<ReceiptText size={18}/>, detail:"Household and other shared costs.", color:"#7A8B6F", bg:"glass-soft", text:"text-[#7A8B6F]", grad:"from-[#7A8B6F] to-[#6E675D]"},
   ];
-
   const [gName,setGName]=useState("");
   const [purpose,setPurpose]=useState("Trip");
   const [gMembers,setGMembers]=useState<string[]>([""]);
@@ -163,8 +156,6 @@ export default function App(){
     showToast(`Nudged ${pending.length} people`);
     setTimeout(()=>setNudged(prev=>{const next={...prev}; pending.forEach(p=>{next[p.name]=false}); return next;}),3000);
   };
-
-  // Group settings
   const [gsName,setGsName]=useState("");
   const [gsPurpose,setGsPurpose]=useState("Trip");
   const [gsCadence,setGsCadence]=useState("Every week");
@@ -175,13 +166,11 @@ export default function App(){
   const [gsNewMember,setGsNewMember]=useState("");
   const [groupPending,setGroupPending]=useState<Record<string,string[]>>({});
   const [confirmAction,setConfirmAction]=useState<"leave"|"delete"|null>(null);
-  // Edit expense
   const [editingExpense,setEditingExpense]=useState<Expense|null>(null);
   const [editTitle,setEditTitle]=useState("");
   const [editAmount,setEditAmount]=useState("");
   const [editPayer,setEditPayer]=useState("Jeswin");
   const [editSplit,setEditSplit]=useState<"Equal"|"Custom">("Equal");
-
   useEffect(()=>{ if(!toast) return; const t=setTimeout(()=>setToast(""),2400); return ()=>clearTimeout(t); },[toast]);
   useEffect(()=>{
     if(view!=="onboarding" || onboardStep!==0) return;
@@ -206,7 +195,6 @@ export default function App(){
       }catch{}
     })();
   },[]);
-
   const showToast=(m:string)=>setToast(m);
   const saveTheme=async(next:"dark"|"light")=>{
     try{
@@ -221,7 +209,6 @@ export default function App(){
   const toggleTheme=()=>{ const next = theme==="dark" ? "light" : "dark"; setTheme(next); saveTheme(next); };
   const group = groups.find(g=>g.id===selectedGroup) || groups[0];
   const groupExpenses = expenses.filter(e=>e.groupId===selectedGroup);
-
   const allPeople = useMemo(()=>{
     const s = new Set<string>(ALL);
     groups.forEach(g=>g.members.forEach(m=>s.add(m)));
@@ -229,7 +216,6 @@ export default function App(){
     settlements.forEach(x=>{ s.add(x.from); s.add(x.to); });
     return Array.from(s);
   },[groups,expenses,settlements]);
-
   function pairwise(groupId?:string){
     const people = Array.from(new Set([...ALL, ...groups.flatMap(g=>g.members), ...expenses.flatMap(e=>[...e.participants, e.payer]), ...settlements.flatMap(s=>[s.from,s.to])]));
     const owes:Record<string,Record<string,number>>={};
@@ -263,9 +249,7 @@ export default function App(){
   const owedToMe = allPeople.reduce((sum,p)=>sum+Math.max(0, (owesAll[p]?.[ME]||0)-(owesAll[ME]?.[p]||0)),0);
   const iOwe = allPeople.reduce((sum,p)=>sum+Math.max(0, (owesAll[ME]?.[p]||0)-(owesAll[p]?.[ME]||0)),0);
   const netTotal = owedToMe - iOwe;
-
   const recent = [...expenses].slice(-6).reverse();
-
   const goDetail=(id:string)=>{ setSelectedGroup(id); setDetailTab("expenses"); setView("detail"); };
   const openSettle=(person:string)=>{
     const net = (owesAll[ME]?.[person]||0)-(owesAll[person]?.[ME]||0);
@@ -277,7 +261,6 @@ export default function App(){
     if(linkRef.current){ linkRef.current.select(); try{document.execCommand("copy")}catch{} }
     setCopied(true); showToast("Copied!"); setTimeout(()=>setCopied(false),1800);
   };
-
   const createGroup=async()=>{
     if(!gName.trim()){ showToast("Add a group name first"); return; }
     const members=[ME, ...gMembers.map(s=>s.trim()).filter(Boolean)].slice(0,6);
@@ -315,7 +298,6 @@ export default function App(){
     if(setAmount.replace(".","").length>=7) return;
     setSetAmount(s=> s==="0" && k!=="." ? k : s+k);
   };
-
   const openGroupSettings=()=>{
     if(!group) return;
     setGsName(group.name); setGsPurpose(group.purpose); setGsCadence(group.cadence); setGsNotes(group.notes||""); setGsHadShare(group.hadShare); setGsLinkOpen(group.linkOpen!==false); setGsNotif(group.notif!==false); setGsNewMember(""); setConfirmAction(null); setView("groupSettings");
@@ -370,34 +352,29 @@ export default function App(){
     setExpenses(expenses.filter(e=>e.id!==editingExpense.id));
     setEditingExpense(null); showToast("Expense deleted");
   };
-
   const phoneBg = "phone-bg";
   const card = "glass txt-main";
   const muted = "txt-mut";
   const inputCls = "glass-input placeholder:text-[var(--text-muted)]";
   const cta = "bg-gradient-to-r from-[#C9A86A] via-[#B8935A] to-[#A67C3D] text-[#1A1408] shadow-[0_10px_30px_rgba(201,168,106,0.35)]";
   const goldLine = "h-px bg-transparent";
-
   const instructionScreens=[
     {headline:"Add your crew", sub:"Create a group in seconds.", icon:<Users size={44} className="text-white"/>, grad:"from-[#8A8171] to-[#A99E8A]"},
     {headline:"Log it fast", sub:"A bill in 20 seconds.", icon:<ReceiptText size={44} className="text-white"/>, grad:"from-[#A99E8A] to-[#C9BFA9]"},
     {headline:"Settle simply", sub:"Only between two people.", icon:<ArrowLeftRight size={44} className="text-[#1A1408]"/>, grad:"from-[#C9A86A] to-[#A67C3D]"},
   ];
   const instruction = instructionScreens[Math.max(0, Math.min(2, onboardStep-1))];
-
   const quickActions = [
     {label:"Add Expense", icon:<Plus size={19}/>, fn:()=>{setExGroup(group?.id||"goa"); setView("add")}, circle:"glass-soft text-[#C9A86A]"},
     {label:"Settle", icon:<Wallet size={19}/>, fn:()=>{setSettleSuccess(null); setView("settle")}, circle:"glass-soft text-[#7A8B6F]"},
     {label:"Invite", icon:<Users size={19}/>, fn:()=>setInviteOpen(true), circle:"glass-soft text-[#8A8171]"},
     {label:"More", icon:<Settings size={19}/>, fn:()=>setMoreOpen(!moreOpen), circle:"glass-soft txt-mut"},
   ];
-
   const themeToggleBtn = (
     <button onClick={toggleTheme} aria-label={theme==="dark"?"Switch to light theme":"Switch to dark theme"} className="w-10 h-10 glass rounded-full grid place-items-center active:scale-95 hover:scale-[1.08] transition-transform">
       {theme==="dark" ? <Sun size={18} className="text-[#C9A86A]"/> : <Moon size={18} className="text-[#8A8171]"/>}
     </button>
   );
-
   const expenseIconFor = (e:Expense) => {
     const cat = e.category || categoryFor(e.title);
     if(cat==="Food") return <UtensilsCrossed size={18}/>;
@@ -405,11 +382,9 @@ export default function App(){
     if(cat==="Stay") return <BedDouble size={18}/>;
     return <ReceiptText size={18}/>;
   };
-
   return (
     <div data-safe-area-inset-root data-theme={theme} className="page-bg min-h-[100dvh] w-full flex items-center justify-center px-3 py-4 relative overflow-x-clip" style={{boxSizing:"border-box", paddingTop:"var(--safe-area-inset-top)"}}>
       <div className="absolute inset-0 pointer-events-none overflow-hidden"><img src={satinTexture} alt="" aria-hidden="true" className="satin-img absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0" style={{background:"radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.12) 0%, transparent 65%)"}} /></div>
-
       <div className={`relative z-10 w-[390px] max-w-full h-[min(860px,calc(100dvh-32px))] min-h-[620px] rounded-[44px] overflow-hidden border shadow-[0_40px_100px_rgba(0,0,0,0.7)] flex flex-col ${phoneBg}`} style={{borderColor:"var(--glass-border)"}}>
         <img src={satinTexture} alt="" aria-hidden="true" className="satin-img pointer-events-none absolute inset-0 h-full w-full object-cover" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{background:"linear-gradient(115deg, rgba(255,255,255,0.06) 0%, transparent 38%, rgba(201,168,106,0.10) 58%, transparent 78%)"}} />
@@ -419,7 +394,6 @@ export default function App(){
             <img src={evenlyIcon} alt="E mark" className="relative w-[300px] object-contain" />
           </button>
         )}
-
         {view==="onboarding" && onboardStep>=1 && (
           <div className="px-5 pt-5 pb-6 min-h-full flex flex-col relative overflow-hidden">
             <div className="relative flex items-center justify-between"><img src={evenlyIcon} alt="E mark" className="w-12 h-12 object-contain" /><button onClick={()=>setView("login")} className="text-[13px] font-semibold text-[#A67C3D] tracking-widest uppercase active:scale-95 px-1 py-1">Skip</button></div>
@@ -432,7 +406,6 @@ export default function App(){
             <button onClick={()=>{ if(onboardStep<3) setOnboardStep(onboardStep+1); else setView("login"); }} className={`relative w-full h-[52px] rounded-full font-bold active:scale-[.98] ${cta}`}>Continue</button>
           </div>
         )}
-
         {view==="login" && (
           <div className="px-5 pt-10 pb-6 min-h-full flex flex-col">
             <div className="flex flex-col items-center text-center">
@@ -464,11 +437,9 @@ export default function App(){
             )}
           </div>
         )}
-
         {view==="home" && (
           <div className="px-4 pt-5 pb-28">
             <div className="flex items-center justify-between px-1"><div className="flex items-center gap-2"><img src={evenlyIcon} alt="E mark" className="w-[52px] h-[52px] object-contain shrink-0" /></div><div className="flex items-center gap-2">{themeToggleBtn}<button onClick={()=>showToast("No new notifications")} className={`w-10 h-10 glass rounded-full grid place-items-center relative active:scale-95`}><Bell size={18} className="text-[#A8A29A]"/><span className="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-[#C9A86A]"/></button><button onClick={()=>setView("profile")} aria-label="Open profile" className="shrink-0 active:scale-95"><span className="w-8 h-8 rounded-full grid place-items-center text-[12px] font-bold text-white bg-gradient-to-br from-[#8A8171] to-[#A99E8A]">J</span></button></div></div>
-
             <div className="mt-4 rounded-[24px] p-5 bg-gradient-to-br from-[#C9A86A] via-[#B8935A] to-[#A67C3D] text-[#1A1408] shadow-[0_20px_50px_rgba(201,168,106,0.35)] relative overflow-hidden">
               <div className="absolute top-0 left-6 right-6 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent" />
               <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-white/25 blur-2xl" />
@@ -476,14 +447,12 @@ export default function App(){
               <div className="relative flex justify-between items-end mt-3"><div><p className="text-[#1A1408]/75 text-[12px]">You owe</p><p className="text-[20px] font-extrabold">{fmt(iOwe)}</p></div><div className="text-right"><p className="text-[#1A1408]/75 text-[11px]">Net</p><p className="font-bold text-[15px]">{netTotal>=0?"+":""}{fmt(netTotal)}</p></div></div>
               <p className="relative text-[#1A1408]/70 text-[11px] mt-3 leading-snug">Money between friends stays between two people</p>
             </div>
-
             <div className="grid grid-cols-4 gap-2 mt-4">
               {quickActions.map(a=>(
                 <button key={a.label} onClick={a.fn} className={`rounded-[22px] py-3 flex flex-col items-center gap-1.5 active:scale-95 ${card}`}><span className={`w-8 h-8 rounded-full grid place-items-center ${a.circle}`}>{a.icon}</span><span className="text-[10px] font-semibold leading-tight text-center txt-main">{a.label}</span></button>
               ))}
             </div>
             {moreOpen && <div className={`mt-2 rounded-[22px] p-2 ${card}`}><button onClick={()=>{setMoreOpen(false); setView("balances")}} className="w-full text-left px-3 py-2.5 text-[13px] font-medium active:bg-white/5 rounded-xl flex justify-between txt-main">View all balances <ChevronRight size={16} className="txt-mut"/></button><button onClick={()=>{setMoreOpen(false); setView("profile")}} className="w-full text-left px-3 py-2.5 text-[13px] font-medium active:bg-white/5 rounded-xl flex justify-between txt-main">Profile & settings <ChevronRight size={16} className="txt-mut"/></button><button onClick={()=>{setMoreOpen(false); showToast("Activity history is in Recent activity below")}} className="w-full text-left px-3 py-2.5 text-[13px] font-medium active:bg-white/5 rounded-xl flex justify-between txt-main">Activity history <ChevronRight size={16} className="txt-mut"/></button></div>}
-
             <div className="flex items-center justify-between mt-6 px-1"><h1 className="font-bold text-[16px] txt-main tracking-[0.03em]">Your groups</h1><button onClick={()=>setView("create")} className="text-[12px] font-bold text-[#A67C3D] active:scale-95">+ New group</button></div>
             <div className="space-y-2.5 mt-3">
               {groups.map(g=>{
@@ -500,7 +469,6 @@ export default function App(){
                 </button>);
               })}
             </div>
-
             <h2 className="font-bold text-[16px] mt-6 px-1 txt-main tracking-[0.03em]">Quick Transfer</h2>
             <div className="flex gap-3 mt-3 overflow-x-auto no-scrollbar px-1 pb-1">
               {["Shaun","Karthi","Anu"].map((p,i)=>(
@@ -508,7 +476,6 @@ export default function App(){
               ))}
               <button onClick={()=>{setView("create"); showToast("Add members to a new group")}} className="flex flex-col items-center gap-1.5 shrink-0 active:scale-95"><span className={`w-[56px] h-[56px] rounded-full grid place-items-center border border-dashed glass-soft`}><Plus size={20} className="txt-mut"/></span><span className="text-[11px] font-semibold txt-main">Add</span><span className={`text-[10px] ${muted}`}>New person</span></button>
             </div>
-
             <h2 className="font-bold text-[16px] mt-6 px-1 txt-main tracking-[0.03em]">Recent activity</h2>
             <div className={`mt-3 rounded-[24px] divide-y overflow-hidden ${card}`} style={{["--tw-divide-opacity" as any]:1}}>
               {recent.map((r:any)=>{
@@ -522,14 +489,12 @@ export default function App(){
             </div>
           </div>
         )}
-
         {view==="analytics" && (
           <div className="px-4 pt-5 pb-28">
             <div className="flex items-center justify-between px-1">
               <h1 className="font-bold text-[22px] txt-main tracking-[0.03em]">Analytics</h1>
               <button onClick={()=>setMonthIdx((monthIdx+1)%months.length)} className={`h-[34px] px-3.5 rounded-full text-[12px] font-bold active:scale-95 glass txt-main`}>{months[monthIdx]}</button>
             </div>
-
             <div className="mt-4 rounded-[24px] p-5 bg-gradient-to-br from-[#C9A86A] via-[#B8935A] to-[#A67C3D] text-[#1A1408] shadow-lg relative overflow-hidden">
               <div className="absolute top-0 left-6 right-6 h-px bg-gradient-to-r from-transparent via-white/70 to-transparent" />
               <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-white/25 blur-2xl" />
@@ -537,7 +502,6 @@ export default function App(){
               <p className="relative serif-lux text-[28px] font-black tracking-tight mt-1">₹28,594</p>
               <div className="relative flex items-center justify-between mt-2"><span className="text-[#1A1408]/75 text-[12px]">This month</span><span className="bg-[#1A1408]/10 px-2.5 py-1 rounded-full text-[11px] font-bold">+8.2% vs last month</span></div>
             </div>
-
             <div className={`mt-4 rounded-[24px] p-4 ${card}`}>
               <div className="flex items-center justify-between"><p className="font-bold text-[14px] txt-main">Weekly spend</p><span className="text-[11px] font-semibold text-[#A67C3D]">{selectedBar!==null?`Week ${bars[selectedBar].label}`:"Tap a bar"}</span></div>
               <div className="flex items-end gap-3 mt-4 h-[132px]">
@@ -554,7 +518,6 @@ export default function App(){
                 })}
               </div>
             </div>
-
             <h2 className="font-bold text-[16px] mt-6 px-1 txt-main tracking-[0.03em]">Usage</h2>
             <div className={`mt-3 rounded-[24px] divide-y overflow-hidden ${card}`}>
               {usage.map(u=>(
@@ -564,14 +527,12 @@ export default function App(){
                 </button>
               ))}
             </div>
-
             <h2 className="font-bold text-[16px] mt-6 px-1 txt-main tracking-[0.03em]">Top groups</h2>
             <div className={`mt-3 rounded-[24px] p-3.5 space-y-4 ${card}`}>
               {[{name:"Goa Trip", amount:13050, pct:100, grad:"from-[#D8D0C0] to-[#C9A86A]"} ,{name:"Office Lunch", amount:5280, pct:40, grad:"from-[#C9A86A] to-[#8A6F3A]"}].map(g=>(
                 <div key={g.name}><div className="flex items-center justify-between"><p className="font-semibold text-[13px] txt-main">{g.name}</p><p className="font-bold text-[13px] txt-main">{fmt(g.amount)}</p></div><div className="h-2 rounded-full glass-soft overflow-hidden mt-2"><div className={`h-full rounded-full bg-gradient-to-r ${g.grad}`} style={{width:`${g.pct}%`}}/></div></div>
               ))}
             </div>
-
             <div className={`mt-4 rounded-[24px] p-4 ${card}`}>
               <h2 className="font-bold text-[14px] txt-main">Insights</h2>
               <div className={`w-full ${goldLine} my-2.5`} />
@@ -582,7 +543,6 @@ export default function App(){
             </div>
           </div>
         )}
-
         {view==="create" && (
           <div className="px-5 pt-5 pb-24">
             <div className="flex items-center gap-3"><button onClick={()=>setView("home")} className={`w-10 h-10 rounded-full grid place-items-center active:scale-95 glass`}><ArrowLeft size={18} className="txt-main"/></button><h1 className="font-bold text-[20px] txt-main tracking-[0.03em]">Create group</h1></div>
@@ -600,7 +560,6 @@ export default function App(){
             <button onClick={createGroup} className={`mt-6 w-full h-[52px] rounded-full font-bold active:scale-[.98] ${cta}`}>Create group</button>
           </div>
         )}
-
         {view==="detail" && group && (
           <div className="px-4 pt-5 pb-28">
             <div className="flex items-center gap-2 px-1"><button onClick={()=>setView("home")} className={`w-10 h-10 rounded-full grid place-items-center active:scale-95 glass`}><ArrowLeft size={18} className="txt-main"/></button><h1 className="font-bold text-[18px] flex-1 truncate [overflow-wrap:anywhere] txt-main tracking-[0.02em]">{group.name}</h1>{themeToggleBtn}<button onClick={openGroupSettings} aria-label="Group settings" className={`w-10 h-10 rounded-full grid place-items-center active:scale-95 glass`}><Settings size={18} className="txt-main"/></button></div>
@@ -623,7 +582,6 @@ export default function App(){
             <button onClick={()=>setInviteOpen(true)} className={`mt-3 w-full h-[52px] rounded-full font-bold active:scale-[.98] ${cta}`}>Invite to {group.name}</button>
           </div>
         )}
-
         {view==="groupSettings" && group && (
           <div className="px-5 pt-5 pb-24">
             <div className="flex items-center gap-3"><button onClick={()=>setView("detail")} className={`w-10 h-10 rounded-full grid place-items-center active:scale-95 glass`}><ArrowLeft size={18} className="txt-main"/></button><h1 className="font-bold text-[20px] txt-main tracking-[0.03em]">Group settings</h1></div>
@@ -634,7 +592,6 @@ export default function App(){
             <label className="block mt-4 text-[13px] font-semibold txt-main">Cadence</label><select value={gsCadence} onChange={e=>setGsCadence(e.target.value)} className={`mt-1.5 w-full h-[50px] rounded-[16px] px-3 text-[14px] ${inputCls}`}><option>Every week</option><option>Every 2 weeks</option><option>Monthly</option></select>
             <label className="block mt-4 text-[13px] font-semibold txt-main">Notes</label><textarea value={gsNotes} onChange={e=>setGsNotes(e.target.value)} rows={3} className={`mt-1.5 w-full rounded-[16px] px-4 py-3 text-[14px] ${inputCls}`} placeholder="Notes for this group"/>
             <button onClick={saveGroupSettings} className={`mt-4 w-full h-[52px] rounded-full font-bold active:scale-[.98] ${cta}`}>Save changes</button>
-
             <p className="mt-6 text-[13px] font-semibold txt-main">Members</p>
             <div className="space-y-2.5 mt-2">
               {group.members.map(m=>(
@@ -645,14 +602,12 @@ export default function App(){
               ))}
             </div>
             <div className="flex gap-2 mt-3"><input value={gsNewMember} onChange={e=>setGsNewMember(e.target.value)} className={`flex-1 h-[48px] rounded-[14px] px-3 text-[13px] ${inputCls}`} placeholder="Add member name"/><button onClick={addGroupPendingMember} className={`h-[48px] px-4 rounded-[14px] font-bold text-[13px] active:scale-95 ${cta}`}>Add</button></div>
-
             <p className="mt-6 text-[13px] font-semibold txt-main">Preferences</p>
             <div className={`mt-2 rounded-[22px] overflow-hidden divide-y ${card}`}>
               <button onClick={()=>setGsHadShare(!gsHadShare)} className="w-full flex items-center justify-between p-4 active:bg-white/5"><span className="text-left"><span className="block font-semibold text-[13px] txt-main">I had my share</span><span className={`block text-[11px] ${muted}`}>{gsHadShare?"On":"Off"}</span></span><span className={`w-11 h-6 rounded-full p-0.5 flex shrink-0 ${gsHadShare?"justify-end bg-gradient-to-r from-[#C9A86A] to-[#A67C3D]":"justify-start glass-soft"}`}><span className="w-5 h-5 bg-[#F5F1E8] rounded-full shadow"/></span></button>
               <button onClick={()=>setGsLinkOpen(!gsLinkOpen)} className="w-full flex items-center justify-between p-4 active:bg-white/5"><span className="text-left"><span className="block font-semibold text-[13px] txt-main">Anyone with link can join</span><span className={`block text-[11px] ${muted}`}>{gsLinkOpen?"On":"Off"}</span></span><span className={`w-11 h-6 rounded-full p-0.5 flex shrink-0 ${gsLinkOpen?"justify-end bg-gradient-to-r from-[#C9A86A] to-[#A67C3D]":"justify-start glass-soft"}`}><span className="w-5 h-5 bg-[#F5F1E8] rounded-full shadow"/></span></button>
               <button onClick={()=>setGsNotif(!gsNotif)} className="w-full flex items-center justify-between p-4 active:bg-white/5"><span className="text-left"><span className="block font-semibold text-[13px] txt-main">Notifications for this group</span><span className={`block text-[11px] ${muted}`}>{gsNotif?"On":"Off"}</span></span><span className={`w-11 h-6 rounded-full p-0.5 flex shrink-0 ${gsNotif?"justify-end bg-gradient-to-r from-[#C9A86A] to-[#A67C3D]":"justify-start glass-soft"}`}><span className="w-5 h-5 bg-[#F5F1E8] rounded-full shadow"/></span></button>
             </div>
-
             <p className="mt-6 text-[13px] font-semibold txt-main">Danger zone</p>
             <div className={`mt-2 rounded-[22px] p-3 space-y-2 ${card}`}>
               <button onClick={()=>setConfirmAction("leave")} className="w-full h-[50px] rounded-full glass font-bold text-[13px] active:scale-[.98] txt-main">Leave group</button>
@@ -660,7 +615,6 @@ export default function App(){
             </div>
           </div>
         )}
-
         {view==="add" && (
           <div className="px-5 pt-5 pb-24">
             <div className="flex items-center gap-3"><button onClick={()=>setView("detail")} className={`w-10 h-10 rounded-full grid place-items-center active:scale-95 glass`}><ArrowLeft size={18} className="txt-main"/></button><h1 className="font-bold text-[20px] txt-main tracking-[0.03em]">Add expense</h1></div>
@@ -676,7 +630,6 @@ export default function App(){
             <button onClick={addExpense} className={`mt-6 w-full h-[52px] rounded-full font-bold active:scale-[.98] ${cta}`}>Add expense</button>
           </div>
         )}
-
         {view==="balances" && (
           <div className="px-4 pt-5 pb-28">
             <h1 className="font-bold text-[22px] px-1 txt-main tracking-[0.03em]">Balances</h1>
@@ -687,7 +640,6 @@ export default function App(){
             {owedToMe===0 && iOwe===0 ? <div className={`mt-4 rounded-[24px] p-6 text-center ${card}`}><p className="font-bold txt-main">Nothing unsettled</p><p className={`text-[13px] mt-1 ${muted}`}>All settled with friends.</p></div> : <div className="space-y-2.5 mt-4">{allPeople.filter(p=>p!==ME).map(p=>{const net=(owesAll[p]?.[ME]||0)-(owesAll[ME]?.[p]||0); if(Math.abs(net)<0.01) return null; return (<div key={p} className={`rounded-[24px] p-3.5 flex items-center gap-3 ${card}`}><span className="w-11 h-11 rounded-full glass-soft grid place-items-center text-[#8A8171] font-bold">{p[0]}</span><div className="flex-1"><p className="font-bold text-[14px] txt-main">{p}</p><p className={`text-[12px] ${net>0?"text-[#7A8B6F]":"text-[#A67E6A]"}`}>{net>0?`Owes you ${fmt(net)}`:`You owe ${fmt(Math.abs(net))}`}</p></div><button onClick={()=>openSettle(p)} className="px-4 h-[36px] rounded-full bg-gradient-to-r from-[#C9A86A] via-[#B8935A] to-[#A67C3D] text-[#1A1408] text-[12px] font-bold active:scale-95">Settle</button></div>); })}</div>}
           </div>
         )}
-
         {view==="settle" && (
           <div className="px-5 pt-5 pb-24">
             <div className="flex items-center gap-3"><button onClick={()=>setView("balances")} className={`w-10 h-10 rounded-full grid place-items-center active:scale-95 glass`}><ArrowLeft size={18} className="txt-main"/></button><h1 className="font-bold text-[20px] txt-main tracking-[0.03em]">Settle up</h1></div>
@@ -705,7 +657,6 @@ export default function App(){
             )}
           </div>
         )}
-
         {view==="profile" && (
           <div className="px-4 pt-5 pb-28">
             <div className="flex items-center justify-between px-1"><h1 className="font-bold text-[22px] txt-main tracking-[0.03em]">Profile</h1>{themeToggleBtn}</div>
@@ -720,13 +671,11 @@ export default function App(){
           </div>
         )}
         </div>
-
         {(view==="home"||view==="balances"||view==="profile"||view==="analytics") && (
           <div aria-hidden="true" className="pointer-events-none absolute left-0 right-0 bottom-0 z-30 h-[110px] w-full" style={{background: theme==="dark" ? "linear-gradient(to bottom, rgba(14,13,11,0) 0%, rgba(14,13,11,0.45) 55%, rgba(14,13,11,0.95) 100%)" : "linear-gradient(to bottom, rgba(250,248,244,0) 0%, rgba(250,248,244,0.45) 55%, rgba(250,248,244,0.95) 100%)", backdropFilter:"blur(20px)", WebkitBackdropFilter:"blur(20px)", WebkitMaskImage:"linear-gradient(to bottom, transparent 0%, black 45%, black 100%)", maskImage:"linear-gradient(to bottom, transparent 0%, black 45%, black 100%)"}}>
             <div className="absolute top-0 left-0 right-0 h-px" style={{background:"rgba(201,168,106,0.15)"}} />
           </div>
         )}
-
         {(view==="home"||view==="balances"||view==="profile"||view==="detail"||view==="analytics") && (
           <div className="absolute left-3 right-3 bottom-3 z-40">
             <div className="relative flex items-end justify-between rounded-[28px] px-2 pt-2 pb-2.5 glass">
@@ -735,11 +684,31 @@ export default function App(){
               <span className="w-[54px] shrink-0" aria-hidden="true" />
               <button onClick={()=>setView("analytics")} className={`nav-btn ${view==="analytics"?"active":""} flex flex-col items-center gap-0.5 w-14 py-1 active:scale-95 hover:scale-[1.08] transition-transform bg-transparent`}><BarChart3 size={20}/><span className={`text-[10px] ${view==="analytics"?"font-extrabold":"font-bold"}`}>Analytics</span><span className={`w-1 h-[3px] rounded-full ${view==="analytics"?"bg-[#C9A86A]":"bg-transparent"}`}/></button>
               <button onClick={()=>setView("profile")} className={`nav-btn ${view==="profile"?"active":""} flex flex-col items-center gap-0.5 w-14 py-1 active:scale-95 hover:scale-[1.08] transition-transform bg-transparent`}><User size={20}/><span className={`text-[10px] ${view==="profile"?"font-extrabold":"font-bold"}`}>Profile</span><span className={`w-1 h-[3px] rounded-full ${view==="profile"?"bg-[#C9A86A]":"bg-transparent"}`}/></button>
-              <button onClick={()=>setView("create")} aria-label="Create group" className="absolute left-1/2 -translate-x-1/2 -top-5 w-[54px] h-[54px] rounded-full bg-gradient-to-br from-[#C9A86A] via-[#B8935A] to-[#A67C3D] text-[#1A1408] grid place-items-center shadow-[0_12px_30px_rgba(201,168,106,0.5)] active:scale-90"><Plus size={26}/></button>
+              <button onClick={()=>setShowActions(true)} aria-label="Quick actions" className="absolute left-1/2 -translate-x-1/2 -top-5 w-[54px] h-[54px] rounded-full bg-gradient-to-br from-[#C9A86A] via-[#B8935A] to-[#A67C3D] text-[#1A1408] grid place-items-center shadow-[0_12px_30px_rgba(201,168,106,0.5)] active:scale-90"><Plus size={26}/></button>
             </div>
           </div>
         )}
-
+        {showActions && (
+          <div className="absolute inset-0 z-50 flex items-end">
+            <button aria-label="Close quick actions" onClick={()=>setShowActions(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm"/>
+            <div className={`relative w-full rounded-t-[28px] p-5 pb-8 glass txt-main`}>
+              <div className="w-10 h-1 rounded-full glass-soft mx-auto mb-4"/>
+              <h2 className="font-bold text-[18px] tracking-[0.02em]">What do you want to do?</h2>
+              <p className={`text-[12px] mt-1 ${muted}`}>Choose one to continue.</p>
+              <button onClick={()=>{ setShowActions(false); setExGroup(group?.id||"goa"); setView("add"); }} className={`mt-4 w-full rounded-[20px] p-4 flex items-center gap-3 text-left active:scale-[.98] ${card}`}>
+                <span className="w-10 h-10 rounded-full bg-gradient-to-r from-[#C9A86A] to-[#A67C3D] grid place-items-center text-[#1A1408] font-black text-[18px]">₹</span>
+                <span><span className="block text-[14px] font-bold txt-main">Add expense</span><span className={`block text-[12px] ${muted}`}>Add an expense to an existing group</span></span>
+                <ChevronRight size={16} className="ml-auto txt-mut"/>
+              </button>
+              <button onClick={()=>{ setShowActions(false); setView("create"); }} className={`mt-3 w-full rounded-[20px] p-4 flex items-center gap-3 text-left active:scale-[.98] ${card}`}>
+                <span className="w-10 h-10 rounded-full glass-soft grid place-items-center txt-main"><Plus size={18}/></span>
+                <span><span className="block text-[14px] font-bold txt-main">Create group</span><span className={`block text-[12px] ${muted}`}>Start a new trip, home or friends group</span></span>
+                <ChevronRight size={16} className="ml-auto txt-mut"/>
+              </button>
+              <button onClick={()=>setShowActions(false)} className="mt-4 w-full h-[48px] rounded-full glass font-bold txt-main active:scale-[.98]">Cancel</button>
+            </div>
+          </div>
+        )}
         {inviteOpen && group && (
           <div className="absolute inset-0 z-30 flex items-end">
             <button aria-label="Close invite" onClick={()=>setInviteOpen(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm"/>
@@ -758,7 +727,6 @@ export default function App(){
             </div>
           </div>
         )}
-
         {editingExpense && (
           <div className="absolute inset-0 z-30 flex items-end">
             <button aria-label="Close edit expense" onClick={()=>setEditingExpense(null)} className="absolute inset-0 bg-black/60 backdrop-blur-sm"/>
@@ -775,7 +743,6 @@ export default function App(){
             </div>
           </div>
         )}
-
         {confirmAction && group && (
           <div className="absolute inset-0 z-40 flex items-center justify-center px-5">
             <button aria-label="Close confirm" onClick={()=>setConfirmAction(null)} className="absolute inset-0 bg-black/60 backdrop-blur-sm"/>
@@ -786,7 +753,6 @@ export default function App(){
             </div>
           </div>
         )}
-
         {toast && <div className="absolute left-1/2 -translate-x-1/2 bottom-[92px] z-50 glass txt-main text-[13px] font-semibold px-4 py-2.5 rounded-full shadow-xl whitespace-nowrap max-w-[92%] overflow-hidden text-ellipsis">{toast}</div>}
       </div>
     </div>
